@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draw the 29 November 2026 world-news image (1024x1024 PNG) — v3.
+"""Draw the 29 November 2026 world-news image (1024x1024 PNG) — v4.
 
 Deterministic: fixed layout, fixed fonts, fixed colours, no randomness,
 no network, no timestamps in the image. Run: python3 draw.py -> entry.png
@@ -34,6 +34,36 @@ v3 changes (2026-11-30, second polish for the final heat):
 - 300px test: the finished image is downscaled to 300px and inspected
   (see v3 notes in STATUS.md); the strip reads at 300px as short
   headline fragments, the core 7 stories stay fully legible.
+
+v4 changes (2026-11-30, third polish — lock in on the news image, top 50):
+- Date-faithfulness (criterion 4): v3 carried THREE stories whose core
+  facts were 27-28 Nov, not 29 Nov — Ukraine (Nizhyn attack 27 Nov,
+  1,246-drone claim 28 Nov, 10 killed Sat 28 Nov), Hormuz (IRGC claim
+  27 Nov; only ONE tanker hit a mine, the second turned back), USA bank
+  (FDIC seizure Fri 27 Nov). All three grid cards are replaced or
+  rewritten with verified Sun 29 Nov events: SPACE (Shenzhou-23
+  undocked Sun 23:42 Beijing, first Pakistani and first Hong Kong
+  astronaut in orbit — Reuters 29 Nov), HORMUZ (US jet destroyed an
+  IRGC drone boat in the Strait before it could lay mines — CENTCOM /
+  Ynet 29 Nov), ALASKA (M7.4 quake in the Bering Sea, tsunami warning
+  issued then lifted, no damage — USGS / CNN 29 Nov). The two weekend
+  stories are NOT deleted: they move to the strip's WEEKEND line,
+  honestly labelled Sat./Fri.
+- Footer stops lying: "all first reported 29 Nov 2026" is replaced by
+  a date-check line ("date check: Sun 29 Nov 2026; weekend items
+  marked Sat./Fri.") — the champions' date check, copied.
+- Breadth (criterion 2): strip grows 4 -> 8 items on three lines —
+  ALSO TODAY (sport), a second line (film, Ebola, Yokohama) and
+  WEEKEND (the two demoted stories). Ebola deaths pass 6,000 (Reuters
+  29 Nov, govt data) and Yokohama protests (Xinhua via Bastille Post,
+  Sun 29 Nov) add Africa/health and Asia-Pacific coverage v3 lacked.
+- Source tags (Tier 2): every card carries a small source tag at its
+  top-right edge (REUTERS / YNET / CNN) — the champions' source tagging.
+- Layout rebalanced for the third strip line: lead 198->186px, grid
+  cells 168->164px, gap 10->8px; strip font 20->19px (measured: the
+  20px lines ran past the right edge; one trim — "at Deportivo"
+  dropped from the Barcelona item).
+- 300px test: re-run on the finished image (see v4 notes in STATUS.md).
 """
 import sys
 from PIL import Image, ImageDraw, ImageFont
@@ -105,42 +135,62 @@ def draw_icon(d, kind, x, y, s, colour):
             cx = x + 22 + i * 20
             d.rectangle([cx, y + 42, cx + 8, y + s - 16], fill=c)
         d.rectangle([x + 12, y + s - 14, x + s - 12, y + s - 8], fill=c)
+    elif kind == "rocket":  # rocket: triangle body + fins + flame
+        d.polygon([(x + s // 2, y + 6), (x + s - 18, y + 44), (x + 18, y + 44)], fill=c)
+        d.ellipse([x + s // 2 - 6, y + 24, x + s // 2 + 6, y + 36], fill=colour)
+        d.polygon([(x + 18, y + 40), (x + 8, y + 56), (x + 20, y + 48)], fill=c)
+        d.polygon([(x + s - 18, y + 40), (x + s - 8, y + 56), (x + s - 20, y + 48)], fill=c)
+        d.polygon([(x + s // 2 - 5, y + 48), (x + s // 2 + 5, y + 48), (x + s // 2, y + 62)], fill=c)
+    elif kind == "quake":  # seismograph zigzag + ground line
+        d.line([(x + 8, y + 40), (x + 20, y + 22), (x + 32, y + 48), (x + 44, y + 18), (x + s - 8, y + 40)],
+               fill=c, width=4)
+        d.line([x + 8, y + s - 12, x + s - 8, y + s - 12], fill=c, width=4)
 
-# (tag, headline, subtitle, icon, icon colour)
+# (tag, headline, subtitle, icon, icon colour, source tag)
 # Subtitles are kept short on purpose: at ~300px only ~24px text stays
 # readable, so each grid subtitle must fit 3 lines at 24px.
+# v4: UKRAINE -> SPACE, HORMUZ rewritten to the 29 Nov event, USA -> ALASKA.
+# The old Ukraine / bank stories were 27-28 Nov — they now live on the
+# strip's WEEKEND line, honestly labelled, instead of posing as Sunday news.
 STORIES = [
     ("SPAIN", "Spain swings right",
      "PP and Vox won a majority in Sunday's snap vote; Sánchez conceded. PP 132, Vox 52 — 184 seats, 8 past 176; Feijóo to be PM.",
-     "ballot", (178, 34, 34)),
+     "ballot", (178, 34, 34), "REUTERS"),
     ("SAUDI / YEMEN", "Troops to Riyadh",
      "Pakistan to defend Saudi Arabia under the Mecca pact; Houthis claim Jeddah strikes.",
-     "ship", (11, 90, 130)),
-    ("UKRAINE", "1,246 drones downed",
-     "Russia says it downed 1,246 drones; 10 killed — seven in Nizhyn, one in Kyiv.",
-     "drone", (60, 60, 60)),
-    ("HORMUZ", "Mines in Hormuz",
-     "Iran says two tankers hit mines; SpaceX calls the Starlink claim 'patently false'.",
-     "mine", (0, 110, 110)),
+     "ship", (11, 90, 130), "REUTERS"),
+    ("SPACE", "Shenzhou-23 returns",
+     "Crew undocks Sunday; first Pakistani and first Hong Kong astronaut in orbit.",
+     "rocket", (11, 42, 74), "REUTERS"),
+    ("HORMUZ", "US sinks mine boat",
+     "US jet destroyed an IRGC drone boat in the Strait before it could lay mines.",
+     "mine", (0, 110, 110), "YNET"),
     ("GAZA", "Gaza force approved",
      "Pilot force approved — ~200 troops from Morocco and Uganda to disarm Hamas.",
-     "flag", (34, 120, 70)),
+     "flag", (34, 120, 70), "REUTERS"),
     ("OPEC+", "OPEC+ deadlocks",
      "Iraq calls its 4.9M-barrel capacity rating too low; may quit over its quota.",
-     "barrel", (101, 67, 33)),
-    ("USA", "Bank seized",
-     "$5.9B United Fidelity seized, biggest since 2024; First Citizens takes over.",
-     "bank", (11, 42, 74)),
+     "barrel", (101, 67, 33), "REUTERS"),
+    ("ALASKA", "M7.4 quake strikes",
+     "M7.4 quake in the Bering Sea; tsunami warning issued, then lifted; no damage.",
+     "quake", (120, 60, 160), "CNN"),
 ]
 
-# "Also today" strip — one-line items from other fields, all verified
-# as Sunday 29 Nov 2026 events (see module docstring for sources).
-ALSO_TODAY = [
-    "Arsenal 2–2 Man City",
-    "Barcelona win 5–1 at Deportivo",
-    "Italy win 4th straight Davis Cup",
-    "Ramayana ₹1,814 cr — No. 2 Indian film ever",
+# "Also today" strip — three lines. Lines 1-2 are Sunday 29 Nov items;
+# line 3 (WEEKEND) is honestly labelled Sat./Fri. — the two demoted
+# grid stories are kept here, not passed off as Sunday news.
+# All verified as Sun 29 Nov 2026 events (see module docstring).
+# One length trim: "at Deportivo" dropped from the Barcelona item —
+# the 20px line ran past the right edge (measured 1099px at x=188).
+STRIP_LINES = [
+    ("ALSO TODAY", "Arsenal 2–2 Man City  •  Barcelona win 5–1  •  Italy win 4th straight Davis Cup"),
+    (None, "Ramayana ₹1,814 cr, No. 2 Indian film  •  Ebola deaths pass 6,000  •  Yokohama protests"),
+    ("WEEKEND", "Russia: 1,246 drones downed, 10 killed Sat.  •  Bank seized Fri., biggest since 2024"),
 ]
+
+# Footer: sources + date check. The old "all first reported 29 Nov 2026"
+# line was false (the bank story was 27 Nov) — it is gone for good.
+FOOTER = "Sources: reuters • ap • aljazeera • cnn • scmp • theguardian • livescores • dawn — date check: Sun 29 Nov 2026; weekend items marked Sat./Fri."
 
 # Lead seats bar: (seats, colour) — PP 132, Vox 52, PSOE 116, others 50.
 SEATS = [(132, (46, 95, 163)), (52, (99, 190, 33)), (116, (239, 28, 36)), (50, (201, 205, 211))]
@@ -159,12 +209,14 @@ def main():
            font=font(FONT_R, 24), fill=(210, 220, 235))
     d.rectangle([6, 168, W - 7, 174], fill=GOLD)
 
-    # lead story (Spain), full width — one notch bigger in v3
-    tag, head, sub, icon, colour = STORIES[0]
+    # lead story (Spain), full width — 186px in v4 (was 198px) to free
+    # room for the strip's third line
+    tag, head, sub, icon, colour, src = STORIES[0]
     y0 = 186
-    d.rectangle([24, y0, W - 25, y0 + 198], fill=LIGHT)
+    d.rectangle([24, y0, W - 25, y0 + 186], fill=LIGHT)
     draw_icon(d, icon, 40, y0 + 34, 104, colour)
     d.text((156, y0 + 12), tag, font=font(FONT_B, 26), fill=RED)
+    d.text((W - 25 - 12, y0 + 12), src, font=font(FONT_B, 13), fill=GREY, anchor="ra")
     d.text((156, y0 + 44), head, font=font(FONT_S, 46), fill=INK)
     lines = wrap(d, sub, font(FONT_R, 23), W - 156 - 40)
     print(f"LEAD {tag}: {len(lines)} lines", file=sys.stderr)
@@ -182,16 +234,17 @@ def main():
         d.rectangle([x, by, x + w, by + bh], fill=col)
         x += w
 
-    # grid: 2 columns x 3 rows for stories 2..7
-    cell_w, cell_h = 476, 168
-    gx0, gy0 = 24, 398
-    for i, (tag, head, sub, icon, colour) in enumerate(STORIES[1:]):
+    # grid: 2 columns x 3 rows for stories 2..7 — cells 164px, gap 8px in v4
+    cell_w, cell_h = 476, 164
+    gx0, gy0 = 24, 386
+    for i, (tag, head, sub, icon, colour, src) in enumerate(STORIES[1:]):
         col, row = i % 2, i // 2
         x0 = gx0 + col * (cell_w + 24)
-        y0 = gy0 + row * (cell_h + 10)
+        y0 = gy0 + row * (cell_h + 8)
         d.rectangle([x0, y0, x0 + cell_w, y0 + cell_h], fill=LIGHT)
         draw_icon(d, icon, x0 + 14, y0 + 12, 64, colour)
         d.text((x0 + 100, y0 + 10), tag, font=font(FONT_B, 24), fill=colour)
+        d.text((x0 + cell_w - 12, y0 + 10), src, font=font(FONT_B, 13), fill=GREY, anchor="ra")
         d.text((x0 + 100, y0 + 40), head, font=font(FONT_S, 32), fill=INK)
         lines = wrap(d, sub, font(FONT_R, 24), cell_w - 100 - 16)
         print(f"GRID {tag}: {len(lines)} lines", file=sys.stderr)
@@ -201,19 +254,27 @@ def main():
             d.text((x0 + 100, yy), ln, font=font(FONT_R, 24), fill=INK)
             yy += 29
 
-    # "Also today" strip: navy band, gold label, two lines of short items
-    sy0 = 932
-    d.rectangle([24, sy0, W - 25, sy0 + 58], fill=NAVY)
-    d.text((36, sy0 + 8), "ALSO TODAY", font=font(FONT_B, 20), fill=GOLD)
-    line1 = "  •  " + ALSO_TODAY[0] + "  •  " + ALSO_TODAY[1]
-    d.text((36 + 152, sy0 + 8), line1, font=font(FONT_R, 20), fill=WHITE)
-    line2 = ALSO_TODAY[2] + "  •  " + ALSO_TODAY[3]
-    d.text((36, sy0 + 34), line2, font=font(FONT_R, 20), fill=WHITE)
+    # "Also today" strip: navy band, gold labels, three lines of short
+    # items at 19px (measured: the 20px lines ran past the right edge).
+    # Each line is width-checked; the band is 84px tall.
+    sy0 = 904
+    d.rectangle([24, sy0, W - 25, sy0 + 84], fill=NAVY)
+    for j, (label, text) in enumerate(STRIP_LINES):
+        yy = sy0 + 6 + j * 26
+        tx = 36 + 152 if label else 36
+        if label:
+            d.text((36, yy), label, font=font(FONT_B, 19), fill=GOLD)
+        d.text((tx, yy), text, font=font(FONT_R, 19), fill=WHITE)
+        w = d.textlength(text, font=font(FONT_R, 19))
+        print(f"STRIP {j}: {w:.0f}px", file=sys.stderr)
+        assert tx + w <= 996, f"strip line {j} too wide: {tx + w:.0f}px"
 
-    # footer: all sources in one line (per-story source lines were dropped
-    # in v2 — at 15px they were unreadable at ~300px)
-    d.text((32, 998), "Sources: reuters • aljazeera • cnn • scmp • theguardian • livescores • mathrubhumi • dawn — all first reported 29 Nov 2026.",
-           font=font(FONT_R, 13), fill=GREY)
+    # footer: sources + date check (the old "all first reported 29 Nov"
+    # line was false — the bank story was 27 Nov — so it is gone)
+    fw = d.textlength(FOOTER, font=font(FONT_R, 13))
+    print(f"FOOTER: {fw:.0f}px", file=sys.stderr)
+    assert 32 + fw <= 999, f"footer too wide: {32 + fw:.0f}px"
+    d.text((32, 998), FOOTER, font=font(FONT_R, 13), fill=GREY)
     img.save("entry.png", format="PNG", optimize=True)
 
 if __name__ == "__main__":
