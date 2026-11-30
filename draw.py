@@ -89,6 +89,45 @@ v5 changes (2026-11-30, photo version — Tier 3, the last substantive lever):
 - 300px test: re-run on the finished image (see v5 notes in STATUS.md).
   Photos read as recognisable colour blocks at 300px; all text stays
   at the v4 sizes (lead 46/23px, grid headlines 30px, subtitles 24px).
+v6 changes (2026-12-01, breadth — the primary lever left after v5's photos):
+- Breadth (criterion 2): strip grows 3 -> 4 lines, 8 -> 11 items
+  (11 -> 14 stories). The new "MORE" line adds the three verified-but-
+  unused Sun 29 Nov stories from the v4 research file's Tier 2 backup
+  list, all re-verified 2026-12-01 by web search:
+  * Peru El Niño floods — AP report first published Sun 29 Nov 07:03
+    PST (Inquirer reprint confirms the timestamp); rivers overflowed
+    Sat, red alert extended through Monday, 2,000+ families affected
+    in Piura alone (INDECI chief Luis Vásquez). Worded "continue" —
+    it is an ongoing event, not a Sunday-only one.
+  * LA aftershocks pass 100 — CNN, Southern California Seismic
+    Network Sunday-morning update 29 Nov: 100+ aftershocks after the
+    Sat M5.0 off Manhattan Beach; strongest aftershock M4.5. The
+    count crossing 100 is the Sunday news (the mainshock was Sat).
+  * Swiss ease arms exports — swissinfo / Reuters, Sun 29 Nov:
+    referendum passed 54.3%, war materiel act eased for 36 partner
+    countries. Clean Sunday story (v1 had it, v2 dropped it for OPEC+).
+  Footer sources already list ap + cnn + reuters — no footer change.
+  Exclusion list still respected (Palmeiras Nov 28, Black Friday
+  Nov 27 as a Nov 29 story, etc. — none re-added).
+- Map: EVALUATED, NOT DONE. A world map does not fit cleanly: the
+  only free space is the header's top-right corner (~140x90px), where
+  location dots would be ~2px at 300px and crowd the title block; a
+  map strip between grid and strip would need ~60px, which would force
+  shrinking grid cells (breaking the 96x164 photo heights and the
+  3-line subtitle fit). Per the v6 brief, breadth first, map only if
+  it fits — it does not. Dropped, documented, not attempted.
+- Layout (measured, not guessed): header 168 -> 154px (subtitle ends
+  ~150px, 4px margin), lead y0 186 -> 172, grid gy0 386 -> 372 —
+  everything else in those blocks is relative, so photos (120x186 /
+  96x164) and all text positions are untouched. Strip: 4 lines,
+  pitch 26 -> 23px, font 19 -> 18px (labels stay 19px bold), band
+  84 -> 98px, sy0 904 -> 890 — the band still ends at 988, footer
+  unchanged. New line measured 973px at 18px (limit 996); existing
+  lines at 18px: 893 / 842 / 939. One wording trim: "2,000 families
+  hit" -> "2,000 hit" (the full phrase ran 1049px, over the limit).
+- 300px test: re-run on the finished image (see v6 notes in STATUS.md).
+  Strip font 19 -> 18px is a small step down, but the strip already
+  reads as fragments at 300px; grid/lead text sizes are unchanged.
 """
 import os
 import sys
@@ -230,9 +269,12 @@ STORIES = [
      "quake", (120, 60, 160), "CNN"),
 ]
 
-# "Also today" strip — three lines. Lines 1-2 are Sunday 29 Nov items;
-# line 3 (WEEKEND) is honestly labelled Sat./Fri. — the two demoted
-# grid stories are kept here, not passed off as Sunday news.
+# "Also today" strip — four lines (v6: +MORE line). Lines 1-2 are Sunday
+# 29 Nov items; line 3 (WEEKEND) is honestly labelled Sat./Fri. — the two
+# demoted grid stories are kept here, not passed off as Sunday news.
+# Line 4 (MORE) is Sunday items too: Peru floods (AP report Sun 29 Nov,
+# ongoing — hence "continue"), LA aftershocks (SCSN Sunday update),
+# Swiss referendum (voted Sun 29 Nov, 54.3%).
 # All verified as Sun 29 Nov 2026 events (see module docstring).
 # One length trim: "at Deportivo" dropped from the Barcelona item —
 # the 20px line ran past the right edge (measured 1099px at x=188).
@@ -240,6 +282,11 @@ STRIP_LINES = [
     ("ALSO TODAY", "Arsenal 2–2 Man City  •  Barcelona win 5–1  •  Italy win 4th straight Davis Cup"),
     (None, "Ramayana ₹1,814 cr, No. 2 Indian film  •  Ebola deaths pass 6,000  •  Yokohama protests"),
     ("WEEKEND", "Russia: 1,246 drones downed, 10 killed Sat.  •  Bank seized Fri., biggest since 2024"),
+    # v6: MORE line — the three verified-but-unused Sun 29 Nov stories
+    # (Peru floods, LA aftershocks, Swiss referendum). Measured 973px at
+    # 18px (limit 996); "2,000 families hit" was trimmed to "2,000 hit"
+    # because the full phrase ran 1049px, over the limit.
+    ("MORE", "Peru floods continue, 2,000 hit  •  LA aftershocks pass 100  •  Swiss ease arms exports"),
 ]
 
 # Footer: sources + date check. The old "all first reported 29 Nov 2026"
@@ -254,19 +301,21 @@ def main():
     d = ImageDraw.Draw(img)
     # outer border
     d.rectangle([0, 0, W - 1, H - 1], outline=NAVY, width=6)
-    # header
-    d.rectangle([6, 6, W - 7, 168], fill=NAVY)
+    # header (v6: 154px, was 168 — frees 14px for the strip's 4th line;
+    # subtitle ends ~150px, 4px margin; title/kicker positions unchanged)
+    d.rectangle([6, 6, W - 7, 154], fill=NAVY)
     d.text((32, 22), "WORLD NEWS  •  ONE DAY, ONE IMAGE", font=font(FONT_B, 26),
            fill=(255, 210, 90))
     d.text((30, 56), "SUNDAY 29 NOVEMBER 2026", font=font(FONT_S, 58), fill=WHITE)
     d.text((32, 126), "World News in One Image  —  Sunday, 29 November 2026",
            font=font(FONT_R, 24), fill=(210, 220, 235))
-    d.rectangle([6, 168, W - 7, 174], fill=GOLD)
+    d.rectangle([6, 154, W - 7, 160], fill=GOLD)
 
-    # lead story (Spain), full width — 186px in v4 (was 198px) to free
-    # room for the strip's third line
+    # lead story (Spain), full width — 186px; v6: y0 186 -> 172 (header
+    # shrank 14px), all internals relative so photo/text/seats bar move
+    # together, unchanged
     tag, head, sub, icon, colour, src = STORIES[0]
-    y0 = 186
+    y0 = 172
     d.rectangle([24, y0, W - 25, y0 + 186], fill=LIGHT)
     draw_photo(img, d, PHOTOS["SPAIN"][0], 24, y0, 120, 186, PHOTOS["SPAIN"][1])
     d.text((156, y0 + 12), tag, font=font(FONT_B, 26), fill=RED)
@@ -288,12 +337,11 @@ def main():
         d.rectangle([x, by, x + w, by + bh], fill=col)
         x += w
 
-    # grid: 2 columns x 3 rows for stories 2..7 — cells 164px, gap 8px in v4.
-    # v5: a 96x164 photo replaces the icon on the left of each cell; text
-    # shifts right (x0+100 -> x0+108), wrap width 360 -> 356px, headlines
-    # 32 -> 30px (SPACE is 355px at 30px — the widest that fits).
+    # grid: 2 columns x 3 rows for stories 2..7 — cells 164px, gap 8px.
+    # v6: gy0 386 -> 372 (lead moved up 14px), all internals relative —
+    # photos 96x164, text, wrap width unchanged.
     cell_w, cell_h = 476, 164
-    gx0, gy0 = 24, 386
+    gx0, gy0 = 24, 372
     for i, (tag, head, sub, icon, colour, src) in enumerate(STORIES[1:]):
         col, row = i % 2, i // 2
         x0 = gx0 + col * (cell_w + 24)
@@ -311,18 +359,19 @@ def main():
             d.text((x0 + 108, yy), ln, font=font(FONT_R, 24), fill=INK)
             yy += 29
 
-    # "Also today" strip: navy band, gold labels, three lines of short
-    # items at 19px (measured: the 20px lines ran past the right edge).
-    # Each line is width-checked; the band is 84px tall.
-    sy0 = 904
-    d.rectangle([24, sy0, W - 25, sy0 + 84], fill=NAVY)
+    # "Also today" strip: navy band, gold labels, four lines of short
+    # items at 18px (v6: pitch 26 -> 23px, font 19 -> 18px, band 84 ->
+    # 98px — the band still ends at 988, footer unchanged). Labels stay
+    # 19px bold. Each line is width-checked.
+    sy0 = 890
+    d.rectangle([24, sy0, W - 25, sy0 + 98], fill=NAVY)
     for j, (label, text) in enumerate(STRIP_LINES):
-        yy = sy0 + 6 + j * 26
+        yy = sy0 + 6 + j * 23
         tx = 36 + 152 if label else 36
         if label:
             d.text((36, yy), label, font=font(FONT_B, 19), fill=GOLD)
-        d.text((tx, yy), text, font=font(FONT_R, 19), fill=WHITE)
-        w = d.textlength(text, font=font(FONT_R, 19))
+        d.text((tx, yy), text, font=font(FONT_R, 18), fill=WHITE)
+        w = d.textlength(text, font=font(FONT_R, 18))
         print(f"STRIP {j}: {w:.0f}px", file=sys.stderr)
         assert tx + w <= 996, f"strip line {j} too wide: {tx + w:.0f}px"
 
