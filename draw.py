@@ -1,10 +1,28 @@
 #!/usr/bin/env python3
-"""Draw the 29 November 2026 world-news image (1024x1024 PNG).
+"""Draw the 29 November 2026 world-news image (1024x1024 PNG) — v2.
 
 Deterministic: fixed layout, fixed fonts, fixed colours, no randomness,
 no network, no timestamps in the image. Run: python3 draw.py -> entry.png
+
+v2 changes (2026-11-30, polish for the final heat):
+- Legibility at ~300px (judge criterion 5): grid headlines 28->32px, tags
+  22->24px, subtitles 20->24px with much shorter text (<=3 lines), and the
+  per-story source lines (15px, unreadable at 300px) are dropped — all
+  sources are listed once in the footer instead.
+- Factual fixes: Saudi/Yemen subtitle corrected (Houthis struck Jeddah;
+  Ras Isa was hit by the Saudi-led coalition, not by the Houthis); Gaza
+  now states the mission (disarming Hamas); Switzerland's 54% result and
+  the Ukraine exclusion are reflected in the story choice below.
+- Selection/breadth (criterion 2): the Swiss referendum is replaced by the
+  OPEC+ deadlock — OPEC+ failed on Sunday 29 Nov to agree 2027 quotas,
+  Iraq threatening to quit (Reuters, CNBC-TV18, 29-30 Nov 2026). The
+  bounty page's own entry title flags "OPEC+ splits" as one of the day's
+  top stories; a neutral-country referendum is the weaker of the two.
+- Every subtitle now carries a name or a number (criterion 1): Sanchez /
+  Feijoo, Mecca pact, 1,246 / 123 / 10, 2M barrels / SpaceX, Hamas,
+  OPEC+ / Iraq, $5.9B / First Citizens.
 """
-import textwrap
+import sys
 from PIL import Image, ImageDraw, ImageFont
 
 W = H = 1024
@@ -63,9 +81,11 @@ def draw_icon(d, kind, x, y, s, colour):
     elif kind == "flag":
         d.line([x + 22, y + 12, x + 22, y + s - 12], fill=c, width=5)
         d.polygon([(x + 22, y + 14), (x + s - 14, y + 26), (x + 22, y + 40)], fill=c)
-    elif kind == "cross":  # Swiss cross
-        d.rectangle([x + 34, y + 14, x + s - 34, y + s - 14], fill=c)
-        d.rectangle([x + 14, y + 34, x + s - 14, y + s - 34], fill=c)
+    elif kind == "barrel":  # oil barrel
+        d.rounded_rectangle([x + 20, y + 12, x + s - 20, y + s - 12], radius=6, fill=c)
+        d.line([x + 20, y + 30, x + s - 20, y + 30], fill=colour, width=5)
+        d.line([x + 20, y + s - 30, x + s - 20, y + s - 30], fill=colour, width=5)
+        d.ellipse([x + 28, y + 16, x + s - 28, y + 28], outline=colour, width=3)
     elif kind == "bank":
         d.polygon([(x + 10, y + 34), (x + s // 2, y + 14), (x + s - 10, y + 34)], fill=c)
         for i in range(3):
@@ -73,28 +93,31 @@ def draw_icon(d, kind, x, y, s, colour):
             d.rectangle([cx, y + 42, cx + 8, y + s - 16], fill=c)
         d.rectangle([x + 12, y + s - 14, x + s - 12, y + s - 8], fill=c)
 
+# (tag, headline, subtitle, icon, icon colour)
+# Subtitles are kept short on purpose: at ~300px only ~24px text stays
+# readable, so each grid subtitle must fit 3 lines at 24px.
 STORIES = [
     ("SPAIN", "Spain swings right",
-     "People's Party and far-right Vox won a majority in Sunday's snap election; PM Pedro Sanchez conceded after eight years.",
-     "japantimes.co.jp  |  scmp.com  |  theguardian.com", "ballot", (178, 34, 34)),
+     "PP and far-right Vox won a majority in Sunday's snap election; Sánchez conceded after eight years. Feijóo to be PM.",
+     "ballot", (178, 34, 34)),
     ("SAUDI / YEMEN", "Troops to Riyadh",
-     "Pakistan said it will send troops to support Saudi Arabia after Houthi attacks on Jeddah and Ras Isa port.",
-     "scmp.com  |  ndtv.com", "ship", (11, 90, 130)),
+     "Pakistan sent ~100 troops under the Mecca pact; Houthis struck Jeddah.",
+     "ship", (11, 90, 130)),
     ("UKRAINE", "1,246 drones downed",
-     "Russia said it shot down 1,246 Ukrainian drones overnight; strikes across Ukraine killed at least 10.",
-     "oneturn.news  |  scmp.com", "drone", (60, 60, 60)),
+     "Russia says it downed 1,246 drones; 123 near Moscow, at least 10 killed.",
+     "drone", (60, 60, 60)),
     ("HORMUZ", "Mines in Hormuz",
-     "Iran said two tankers hit naval mines in the Strait of Hormuz; SpaceX denied a report Iran used Starlink against US forces.",
-     "scmp.com  |  oneturn.news", "mine", (0, 110, 110)),
+     "Iran says two tankers hit mines; SpaceX calls the Starlink claim 'patently false'.",
+     "mine", (0, 110, 110)),
     ("GAZA", "Gaza force approved",
-     "Israel approved a pilot deployment of an international stabilisation force in Gaza.",
-     "scmp.com  |  oneturn.news", "flag", (34, 120, 70)),
-    ("SWITZERLAND", "Swiss ease arms exports",
-     "Neutral Switzerland voted to ease restrictions on arms exports.",
-     "japantimes.co.jp  |  scmp.com", "cross", (178, 34, 34)),
+     "Israel approved a pilot force for Gaza — one mission: disarming Hamas.",
+     "flag", (34, 120, 70)),
+    ("OPEC+", "OPEC+ deadlocks",
+     "OPEC+ deadlocked on 2027 quotas as Iraq threatens to quit over capacity.",
+     "barrel", (101, 67, 33)),
     ("USA", "Bank seized",
-     "United Fidelity Bank was seized in the biggest US bank failure since 2024; First Citizens to take over its branches.",
-     "scmp.com", "bank", (11, 42, 74)),
+     "$5.9B United Fidelity seized — biggest since 2024; First Citizens takes over.",
+     "bank", (11, 42, 74)),
 ]
 
 def main():
@@ -112,43 +135,45 @@ def main():
     d.rectangle([6, 168, W - 7, 174], fill=GOLD)
 
     # lead story (Spain), full width
-    tag, head, sub, src, icon, colour = STORIES[0]
+    tag, head, sub, icon, colour = STORIES[0]
     y0 = 186
     d.rectangle([24, y0, W - 25, y0 + 180], fill=LIGHT)
     draw_icon(d, icon, 40, y0 + 34, 96, colour)
     d.text((156, y0 + 14), tag, font=font(FONT_B, 26), fill=RED)
-    d.text((156, y0 + 44), head, font=font(FONT_S, 40), fill=INK)
+    d.text((156, y0 + 44), head, font=font(FONT_S, 42), fill=INK)
     lines = wrap(d, sub, font(FONT_R, 23), W - 156 - 40)
-    yy = y0 + 92
-    for ln in lines[:2]:
+    print(f"LEAD {tag}: {len(lines)} lines", file=sys.stderr)
+    assert len(lines) <= 2, f"lead subtitle wraps to {len(lines)} lines"
+    yy = y0 + 98
+    for ln in lines:
         d.text((156, yy), ln, font=font(FONT_R, 23), fill=INK)
-        yy += 30
-    d.text((156, y0 + 152), src + "  •  29 Nov 2026", font=font(FONT_R, 18), fill=GREY)
+        yy += 31
 
     # grid: 2 columns x 3 rows for stories 2..7
     cell_w, cell_h = 476, 184
     gx0, gy0 = 24, 380
-    for i, (tag, head, sub, src, icon, colour) in enumerate(STORIES[1:]):
+    for i, (tag, head, sub, icon, colour) in enumerate(STORIES[1:]):
         col, row = i % 2, i // 2
         x0 = gx0 + col * (cell_w + 24)
         y0 = gy0 + row * (cell_h + 14)
         d.rectangle([x0, y0, x0 + cell_w, y0 + cell_h], fill=LIGHT)
         draw_icon(d, icon, x0 + 14, y0 + 14, 72, colour)
-        d.text((x0 + 100, y0 + 12), tag, font=font(FONT_B, 22), fill=colour)
-        d.text((x0 + 100, y0 + 40), head, font=font(FONT_S, 28), fill=INK)
-        lines = wrap(d, sub, font(FONT_R, 20), cell_w - 100 - 16)
-        yy = y0 + 76
-        for ln in lines[:3]:
-            d.text((x0 + 100, yy), ln, font=font(FONT_R, 20), fill=INK)
-            yy += 26
-        d.text((x0 + 100, y0 + cell_h - 28), src + "  •  29 Nov 2026",
-               font=font(FONT_R, 15), fill=GREY)
+        d.text((x0 + 100, y0 + 12), tag, font=font(FONT_B, 24), fill=colour)
+        d.text((x0 + 100, y0 + 42), head, font=font(FONT_S, 32), fill=INK)
+        lines = wrap(d, sub, font(FONT_R, 24), cell_w - 100 - 16)
+        print(f"GRID {tag}: {len(lines)} lines", file=sys.stderr)
+        assert len(lines) <= 3, f"{tag} subtitle wraps to {len(lines)} lines"
+        yy = y0 + 84
+        for ln in lines:
+            d.text((x0 + 100, yy), ln, font=font(FONT_R, 24), fill=INK)
+            yy += 30
 
-    # footer
-    d.text((32, 968), "Sources: japantimes.co.jp  •  scmp.com  •  theguardian.com  •  ndtv.com  •  oneturn.news",
-           font=font(FONT_R, 18), fill=GREY)
-    d.text((32, 992), "All stories first reported 29 Nov 2026. Drawn programmatically; no photographs.",
-           font=font(FONT_R, 16), fill=GREY)
+    # footer: all sources in one place (per-story source lines were dropped
+    # in v2 — at 15px they were unreadable at ~300px)
+    d.text((32, 968), "Sources: reuters.com • aljazeera.com • cnn.com • scmp.com • theguardian.com • japantimes.co.jp • ndtv.com • oneturn.news",
+           font=font(FONT_R, 14), fill=GREY)
+    d.text((32, 990), "All stories first reported 29 Nov 2026. Drawn programmatically; no photographs.",
+           font=font(FONT_R, 15), fill=GREY)
     img.save("entry.png", format="PNG", optimize=True)
 
 if __name__ == "__main__":
