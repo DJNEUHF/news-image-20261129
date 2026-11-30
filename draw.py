@@ -1,26 +1,39 @@
 #!/usr/bin/env python3
-"""Draw the 29 November 2026 world-news image (1024x1024 PNG) — v2.
+"""Draw the 29 November 2026 world-news image (1024x1024 PNG) — v3.
 
 Deterministic: fixed layout, fixed fonts, fixed colours, no randomness,
 no network, no timestamps in the image. Run: python3 draw.py -> entry.png
 
-v2 changes (2026-11-30, polish for the final heat):
-- Legibility at ~300px (judge criterion 5): grid headlines 28->32px, tags
-  22->24px, subtitles 20->24px with much shorter text (<=3 lines), and the
-  per-story source lines (15px, unreadable at 300px) are dropped — all
-  sources are listed once in the footer instead.
-- Factual fixes: Saudi/Yemen subtitle corrected (Houthis struck Jeddah;
-  Ras Isa was hit by the Saudi-led coalition, not by the Houthis); Gaza
-  now states the mission (disarming Hamas); Switzerland's 54% result and
-  the Ukraine exclusion are reflected in the story choice below.
-- Selection/breadth (criterion 2): the Swiss referendum is replaced by the
-  OPEC+ deadlock — OPEC+ failed on Sunday 29 Nov to agree 2027 quotas,
-  Iraq threatening to quit (Reuters, CNBC-TV18, 29-30 Nov 2026). The
-  bounty page's own entry title flags "OPEC+ splits" as one of the day's
-  top stories; a neutral-country referendum is the weaker of the two.
-- Every subtitle now carries a name or a number (criterion 1): Sanchez /
-  Feijoo, Mecca pact, 1,246 / 123 / 10, 2M barrels / SpaceX, Hamas,
-  OPEC+ / Iraq, $5.9B / First Citizens.
+v3 changes (2026-11-30, second polish for the final heat):
+- Breadth (judge criterion 2): a navy "ALSO TODAY" strip adds three
+  one-line items from other fields — football (Arsenal 2-2 Man City,
+  Barcelona 5-1 at Deportivo, 29 Nov), tennis (Italy beat Spain 2-1 to
+  win a fourth straight Davis Cup, final played Sun 29 Nov in Bologna),
+  film (Ramayana: Part 1 passed Dhurandhar 2 worldwide, Rs 1,814 crore,
+  No. 2 Indian film ever, reported 29 Nov). All verified 2026-11-30 by
+  web search (livescores.com, appistos.gr / Dawn, mathrubhumi.com).
+  Palmeiras' Libertadores win was EXCLUDED: the final was Sat 28 Nov.
+- More names and numbers (criterion 1): lead now carries the seat
+  counts (PP 132, Vox 52, PSOE 116 — 184 of 350, eight past the 176
+  needed; Le Monde / The Statesman, 30 Nov) plus a small seats bar;
+  Ukraine names Nizhyn (7 killed) and Kyiv (1 killed); Gaza names the
+  pilot's troops (about 200 from Morocco and Uganda, Rafah test zone);
+  OPEC+ names the exact dispute (Iraq: 4.9M-barrel capacity rating too
+  low, may quit over its quota); USA adds the FDIC's $1.83B cost.
+- Saudi wording tightened (criterion 4): the "~100 troops" figure is
+  DROPPED — Pakistan's military never released an official number and
+  estimates vary widely (Al Jazeera / Asia Daily). And "Houthis struck
+  Jeddah" is corrected to "Houthis claim Jeddah strikes": the attack
+  was a Houthi claim on Sun 29 Nov, never confirmed by Saudi Arabia
+  (Reuters, 29 Nov); the coalition did strike Ras Isa in reply.
+- Lead story one notch bigger: box 180->198px, headline 42->46px,
+  subtitle 23px, plus the seats bar (PP blue / Vox green / PSOE red /
+  others grey, widths proportional to seats).
+- Layout rebalanced to fit the strip: grid cells 184->168px, gap
+  14->10px; footer merged to a single 13px source line.
+- 300px test: the finished image is downscaled to 300px and inspected
+  (see v3 notes in STATUS.md); the strip reads at 300px as short
+  headline fragments, the core 7 stories stay fully legible.
 """
 import sys
 from PIL import Image, ImageDraw, ImageFont
@@ -98,27 +111,39 @@ def draw_icon(d, kind, x, y, s, colour):
 # readable, so each grid subtitle must fit 3 lines at 24px.
 STORIES = [
     ("SPAIN", "Spain swings right",
-     "PP and far-right Vox won a majority in Sunday's snap election; Sánchez conceded after eight years. Feijóo to be PM.",
+     "PP and Vox won a majority in Sunday's snap vote; Sánchez conceded. PP 132, Vox 52 — 184 seats, 8 past 176; Feijóo to be PM.",
      "ballot", (178, 34, 34)),
     ("SAUDI / YEMEN", "Troops to Riyadh",
-     "Pakistan sent ~100 troops under the Mecca pact; Houthis struck Jeddah.",
+     "Pakistan to defend Saudi Arabia under the Mecca pact; Houthis claim Jeddah strikes.",
      "ship", (11, 90, 130)),
     ("UKRAINE", "1,246 drones downed",
-     "Russia says it downed 1,246 drones; 123 near Moscow, at least 10 killed.",
+     "Russia says it downed 1,246 drones; 10 killed — seven in Nizhyn, one in Kyiv.",
      "drone", (60, 60, 60)),
     ("HORMUZ", "Mines in Hormuz",
      "Iran says two tankers hit mines; SpaceX calls the Starlink claim 'patently false'.",
      "mine", (0, 110, 110)),
     ("GAZA", "Gaza force approved",
-     "Israel approved a pilot force for Gaza — one mission: disarming Hamas.",
+     "Pilot force approved — ~200 troops from Morocco and Uganda to disarm Hamas.",
      "flag", (34, 120, 70)),
     ("OPEC+", "OPEC+ deadlocks",
-     "OPEC+ deadlocked on 2027 quotas as Iraq threatens to quit over capacity.",
+     "Iraq calls its 4.9M-barrel capacity rating too low; may quit over its quota.",
      "barrel", (101, 67, 33)),
     ("USA", "Bank seized",
-     "$5.9B United Fidelity seized — biggest since 2024; First Citizens takes over.",
+     "$5.9B United Fidelity seized, biggest since 2024; First Citizens takes over.",
      "bank", (11, 42, 74)),
 ]
+
+# "Also today" strip — one-line items from other fields, all verified
+# as Sunday 29 Nov 2026 events (see module docstring for sources).
+ALSO_TODAY = [
+    "Arsenal 2–2 Man City",
+    "Barcelona win 5–1 at Deportivo",
+    "Italy win 4th straight Davis Cup",
+    "Ramayana ₹1,814 cr — No. 2 Indian film ever",
+]
+
+# Lead seats bar: (seats, colour) — PP 132, Vox 52, PSOE 116, others 50.
+SEATS = [(132, (46, 95, 163)), (52, (99, 190, 33)), (116, (239, 28, 36)), (50, (201, 205, 211))]
 
 def main():
     img = Image.new("RGB", (W, H), WHITE)
@@ -130,50 +155,65 @@ def main():
     d.text((32, 22), "WORLD NEWS  •  ONE DAY, ONE IMAGE", font=font(FONT_B, 26),
            fill=(255, 210, 90))
     d.text((30, 56), "SUNDAY 29 NOVEMBER 2026", font=font(FONT_S, 58), fill=WHITE)
-    d.text((32, 126), "World News in One Image  —  7 stories from Sunday, 29 November 2026",
+    d.text((32, 126), "World News in One Image  —  Sunday, 29 November 2026",
            font=font(FONT_R, 24), fill=(210, 220, 235))
     d.rectangle([6, 168, W - 7, 174], fill=GOLD)
 
-    # lead story (Spain), full width
+    # lead story (Spain), full width — one notch bigger in v3
     tag, head, sub, icon, colour = STORIES[0]
     y0 = 186
-    d.rectangle([24, y0, W - 25, y0 + 180], fill=LIGHT)
-    draw_icon(d, icon, 40, y0 + 34, 96, colour)
-    d.text((156, y0 + 14), tag, font=font(FONT_B, 26), fill=RED)
-    d.text((156, y0 + 44), head, font=font(FONT_S, 42), fill=INK)
+    d.rectangle([24, y0, W - 25, y0 + 198], fill=LIGHT)
+    draw_icon(d, icon, 40, y0 + 34, 104, colour)
+    d.text((156, y0 + 12), tag, font=font(FONT_B, 26), fill=RED)
+    d.text((156, y0 + 44), head, font=font(FONT_S, 46), fill=INK)
     lines = wrap(d, sub, font(FONT_R, 23), W - 156 - 40)
     print(f"LEAD {tag}: {len(lines)} lines", file=sys.stderr)
     assert len(lines) <= 2, f"lead subtitle wraps to {len(lines)} lines"
-    yy = y0 + 98
+    yy = y0 + 100
     for ln in lines:
         d.text((156, yy), ln, font=font(FONT_R, 23), fill=INK)
         yy += 31
+    # seats bar: widths proportional to seats (total 350)
+    bx, bw, bh = 156, 640, 14
+    by = y0 + 168
+    x = bx
+    for seats, col in SEATS:
+        w = round(bw * seats / 350)
+        d.rectangle([x, by, x + w, by + bh], fill=col)
+        x += w
 
     # grid: 2 columns x 3 rows for stories 2..7
-    cell_w, cell_h = 476, 184
-    gx0, gy0 = 24, 380
+    cell_w, cell_h = 476, 168
+    gx0, gy0 = 24, 398
     for i, (tag, head, sub, icon, colour) in enumerate(STORIES[1:]):
         col, row = i % 2, i // 2
         x0 = gx0 + col * (cell_w + 24)
-        y0 = gy0 + row * (cell_h + 14)
+        y0 = gy0 + row * (cell_h + 10)
         d.rectangle([x0, y0, x0 + cell_w, y0 + cell_h], fill=LIGHT)
-        draw_icon(d, icon, x0 + 14, y0 + 14, 72, colour)
-        d.text((x0 + 100, y0 + 12), tag, font=font(FONT_B, 24), fill=colour)
-        d.text((x0 + 100, y0 + 42), head, font=font(FONT_S, 32), fill=INK)
+        draw_icon(d, icon, x0 + 14, y0 + 12, 64, colour)
+        d.text((x0 + 100, y0 + 10), tag, font=font(FONT_B, 24), fill=colour)
+        d.text((x0 + 100, y0 + 40), head, font=font(FONT_S, 32), fill=INK)
         lines = wrap(d, sub, font(FONT_R, 24), cell_w - 100 - 16)
         print(f"GRID {tag}: {len(lines)} lines", file=sys.stderr)
         assert len(lines) <= 3, f"{tag} subtitle wraps to {len(lines)} lines"
-        yy = y0 + 84
+        yy = y0 + 80
         for ln in lines:
             d.text((x0 + 100, yy), ln, font=font(FONT_R, 24), fill=INK)
-            yy += 30
+            yy += 29
 
-    # footer: all sources in one place (per-story source lines were dropped
+    # "Also today" strip: navy band, gold label, two lines of short items
+    sy0 = 932
+    d.rectangle([24, sy0, W - 25, sy0 + 58], fill=NAVY)
+    d.text((36, sy0 + 8), "ALSO TODAY", font=font(FONT_B, 20), fill=GOLD)
+    line1 = "  •  " + ALSO_TODAY[0] + "  •  " + ALSO_TODAY[1]
+    d.text((36 + 152, sy0 + 8), line1, font=font(FONT_R, 20), fill=WHITE)
+    line2 = ALSO_TODAY[2] + "  •  " + ALSO_TODAY[3]
+    d.text((36, sy0 + 34), line2, font=font(FONT_R, 20), fill=WHITE)
+
+    # footer: all sources in one line (per-story source lines were dropped
     # in v2 — at 15px they were unreadable at ~300px)
-    d.text((32, 968), "Sources: reuters.com • aljazeera.com • cnn.com • scmp.com • theguardian.com • japantimes.co.jp • ndtv.com • oneturn.news",
-           font=font(FONT_R, 14), fill=GREY)
-    d.text((32, 990), "All stories first reported 29 Nov 2026. Drawn programmatically; no photographs.",
-           font=font(FONT_R, 15), fill=GREY)
+    d.text((32, 998), "Sources: reuters • aljazeera • cnn • scmp • theguardian • livescores • mathrubhumi • dawn — all first reported 29 Nov 2026.",
+           font=font(FONT_R, 13), fill=GREY)
     img.save("entry.png", format="PNG", optimize=True)
 
 if __name__ == "__main__":
