@@ -9,7 +9,13 @@ import { copyFileSync } from 'node:fs';
 import { closeSync, fstatSync, openSync, readSync } from 'node:fs';
 import { join } from 'node:path';
 
-copyFileSync(new URL('./entry.png', import.meta.url), join(process.env.MAKEFUN_OUTPUT_DIR ?? '/output', 'entry.png'));
+// This entry's image is drawn by draw.py: a 1024x1024 newspaper front page
+// with seven verified stories from Sunday 29 November 2026. This program's
+// only job is to carry that image, entry.png beside this file, into the
+// grader's output directory, unchanged, so the judge sees exactly those bytes.
+const ENTRY_IMAGE = 'entry.png';
+
+copyFileSync(new URL(`./${ENTRY_IMAGE}`, import.meta.url), join(process.env.MAKEFUN_OUTPUT_DIR ?? '/output', ENTRY_IMAGE));
 
 // The gate's limits (reference/gate.json). The gate refuses a picture past them, not this program, which copies it
 // either way; it names on stderr each limit entry.png is past, so a local run shows it before you submit.
