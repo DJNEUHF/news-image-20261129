@@ -64,7 +64,33 @@ v4 changes (2026-11-30, third polish — lock in on the news image, top 50):
   20px lines ran past the right edge; one trim — "at Deportivo"
   dropped from the Barcelona item).
 - 300px test: re-run on the finished image (see v4 notes in STATUS.md).
+
+v5 changes (2026-11-30, photo version — Tier 3, the last substantive lever):
+- Photos (criterion 2/3, the champions' 13 visual elements): one real photo
+  per story, 7 total — lead Spain (Feijóo portrait) + all 6 grid cards.
+  All photos are public-domain or CC-licensed, from Wikimedia Commons;
+  full source URLs, authors and licenses are in PHOTOS.md and STATUS.md,
+  and each photo carries a short credit strip at its bottom edge.
+  NEVER an agency photo, NEVER unlicensed, NEVER AI-generated.
+- Layout (text content UNCHANGED — same 11 stories, strip, footer,
+  source tags): grid photos sit on the left of each cell, 96x164px,
+  replacing the geometric icon; text shifts right (x0+100 -> x0+108),
+  subtitle wrap width 360 -> 356px (measured: all 6 subtitles still fit
+  3 lines at 24px at 356px; at 352px SAUDI and ALASKA break to 4 lines,
+  so 96px is the widest the photos can be). Grid headlines 32 -> 30px
+  (SPACE is 355px at 30px, fits the 356px text width; at 32px it is
+  378px and would cross the cell edge). Lead photo 120x186px replaces
+  the 104px ballot icon on the left; lead text positions and the 828px
+  subtitle width are unchanged, so the lead still wraps to 2 lines.
+- Photos are pre-cropped thumbnails in photos/ (120x186 lead, 96x164
+  grid, JPEG q85, 3-7KB each, ~37KB total — repo stays far under 1MB).
+  draw.py pastes them as-is (size asserted) and draws the credit strip.
+  Deterministic: fixed files, fixed crop, no network, no timestamps.
+- 300px test: re-run on the finished image (see v5 notes in STATUS.md).
+  Photos read as recognisable colour blocks at 300px; all text stays
+  at the v4 sizes (lead 46/23px, grid headlines 30px, subtitles 24px).
 """
+import os
 import sys
 from PIL import Image, ImageDraw, ImageFont
 
@@ -146,6 +172,34 @@ def draw_icon(d, kind, x, y, s, colour):
                fill=c, width=4)
         d.line([x + 8, y + s - 12, x + s - 8, y + s - 12], fill=c, width=4)
 
+# Photos (v5): one real, licensed photo per story. Files are pre-cropped
+# thumbnails in photos/ (see PHOTOS.md for source URL, author, licence).
+# Full attribution is in PHOTOS.md + STATUS.md; each photo also carries a
+# short credit strip at its bottom edge (8px, readable at full size).
+# Photos are ILLUSTRATIVE of the story's subject, not photos taken on
+# 29 Nov 2026 (e.g. the Shenzhou launch photo is Shenzhou 13, 2021; the
+# Gaza photo is Oct 2023) — the dated facts are in the text, as in v4.
+PHOTOS = {
+    "SPAIN": ("photos/spain.jpg", "EPP / CC BY 2.0"),
+    "SAUDI / YEMEN": ("photos/saudi.jpg", "MUHAIDIB / PD"),
+    "SPACE": ("photos/space.jpg", "FORREST / CC-BY-SA"),
+    "HORMUZ": ("photos/hormuz.jpg", "US NAVY / PD"),
+    "GAZA": ("photos/gaza.jpg", "WAFA / CC BY-SA 3.0"),
+    "OPEC+": ("photos/opec.jpg", "DS833 / CC BY-SA 4.0"),
+    "ALASKA": ("photos/alaska.jpg", "NASA / PD"),
+}
+
+def draw_photo(img, d, path, x, y, w, h, credit):
+    """Paste a pre-cropped photo and its short credit strip."""
+    full = os.path.join(os.path.dirname(os.path.abspath(__file__)), path)
+    ph = Image.open(full).convert("RGB")
+    assert ph.size == (w, h), f"{path} is {ph.size}, expected {(w, h)}"
+    img.paste(ph, (x, y))
+    d.rectangle([x, y + h - 13, x + w - 1, y + h - 1], fill=(0, 0, 0))
+    cw = d.textlength(credit, font=font(FONT_R, 8))
+    assert cw <= w - 6, f"credit too wide: {credit} ({cw:.0f}px)"
+    d.text((x + 3, y + h - 12), credit, font=font(FONT_R, 8), fill=WHITE)
+
 # (tag, headline, subtitle, icon, icon colour, source tag)
 # Subtitles are kept short on purpose: at ~300px only ~24px text stays
 # readable, so each grid subtitle must fit 3 lines at 24px.
@@ -214,7 +268,7 @@ def main():
     tag, head, sub, icon, colour, src = STORIES[0]
     y0 = 186
     d.rectangle([24, y0, W - 25, y0 + 186], fill=LIGHT)
-    draw_icon(d, icon, 40, y0 + 34, 104, colour)
+    draw_photo(img, d, PHOTOS["SPAIN"][0], 24, y0, 120, 186, PHOTOS["SPAIN"][1])
     d.text((156, y0 + 12), tag, font=font(FONT_B, 26), fill=RED)
     d.text((W - 25 - 12, y0 + 12), src, font=font(FONT_B, 13), fill=GREY, anchor="ra")
     d.text((156, y0 + 44), head, font=font(FONT_S, 46), fill=INK)
@@ -234,7 +288,10 @@ def main():
         d.rectangle([x, by, x + w, by + bh], fill=col)
         x += w
 
-    # grid: 2 columns x 3 rows for stories 2..7 — cells 164px, gap 8px in v4
+    # grid: 2 columns x 3 rows for stories 2..7 — cells 164px, gap 8px in v4.
+    # v5: a 96x164 photo replaces the icon on the left of each cell; text
+    # shifts right (x0+100 -> x0+108), wrap width 360 -> 356px, headlines
+    # 32 -> 30px (SPACE is 355px at 30px — the widest that fits).
     cell_w, cell_h = 476, 164
     gx0, gy0 = 24, 386
     for i, (tag, head, sub, icon, colour, src) in enumerate(STORIES[1:]):
@@ -242,16 +299,16 @@ def main():
         x0 = gx0 + col * (cell_w + 24)
         y0 = gy0 + row * (cell_h + 8)
         d.rectangle([x0, y0, x0 + cell_w, y0 + cell_h], fill=LIGHT)
-        draw_icon(d, icon, x0 + 14, y0 + 12, 64, colour)
-        d.text((x0 + 100, y0 + 10), tag, font=font(FONT_B, 24), fill=colour)
+        draw_photo(img, d, PHOTOS[tag][0], x0, y0, 96, 164, PHOTOS[tag][1])
+        d.text((x0 + 108, y0 + 10), tag, font=font(FONT_B, 24), fill=colour)
         d.text((x0 + cell_w - 12, y0 + 10), src, font=font(FONT_B, 13), fill=GREY, anchor="ra")
-        d.text((x0 + 100, y0 + 40), head, font=font(FONT_S, 32), fill=INK)
-        lines = wrap(d, sub, font(FONT_R, 24), cell_w - 100 - 16)
+        d.text((x0 + 108, y0 + 40), head, font=font(FONT_S, 30), fill=INK)
+        lines = wrap(d, sub, font(FONT_R, 24), cell_w - 108 - 12)
         print(f"GRID {tag}: {len(lines)} lines", file=sys.stderr)
         assert len(lines) <= 3, f"{tag} subtitle wraps to {len(lines)} lines"
         yy = y0 + 80
         for ln in lines:
-            d.text((x0 + 100, yy), ln, font=font(FONT_R, 24), fill=INK)
+            d.text((x0 + 108, yy), ln, font=font(FONT_R, 24), fill=INK)
             yy += 29
 
     # "Also today" strip: navy band, gold labels, three lines of short
